@@ -20,7 +20,7 @@ jobs:
           xcrun simctl bootstatus "$ID" >/dev/null; xcrun simctl install "$ID" out/sim/Vencord.app; mkdir -p out/shots
           (xcrun simctl launch --console --terminate-running-process "$ID" unofficial.vencord.ios > out/shots/log.txt 2>&1 || true) &
           for i in $(seq 1 200); do
-            for w in ready:theme "shot settings:settings"; do n=${w##*:}; if grep -q "STEP ${w%%:*}" out/shots/log.txt && [ ! -f out/shots/$n.png ]; then sleep 1; xcrun simctl io "$ID" screenshot out/shots/$n.png; fi; done
+            for w in "shot login:login" ready:theme "shot settings:settings"; do n=${w##*:}; if grep -q "STEP ${w%%:*}" out/shots/log.txt && [ ! -f out/shots/$n.png ]; then sleep 1; xcrun simctl io "$ID" screenshot out/shots/$n.png; fi; done
             grep -q "STEP end" out/shots/log.txt && break; sleep 1
           done
           grep STEP out/shots/log.txt; grep -q "STEP end" out/shots/log.txt
