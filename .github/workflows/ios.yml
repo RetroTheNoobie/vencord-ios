@@ -1,0 +1,29 @@
+name: iOS
+on: { push: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start a simulator
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(x['udid'] for r in json.load(sys.stdin)['devices'].items() if 'iOS' in r[0] for x in r[1] if x['name'].startswith('iPhone')))")
+          echo "ID=$ID" >> "$GITHUB_ENV"; xcrun simctl boot "$ID"
+      - run: sh build.sh && sh build.sh test
+      - uses: actions/upload-artifact@v4
+        with: { name: Vencord-ipa, path: out/Vencord.ipa }
+      - name: Test against the real login page
+        run: |
+          xcrun simctl bootstatus "$ID" >/dev/null; xcrun simctl install "$ID" out/sim/Vencord.app; mkdir -p out/shots
+          (xcrun simctl launch --console --terminate-running-process "$ID" unofficial.vencord.ios > out/shots/log.txt 2>&1 || true) &
+          for i in $(seq 1 200); do
+            for w in ready:theme "shot settings:settings"; do n=${w##*:}; if grep -q "STEP ${w%%:*}" out/shots/log.txt && [ ! -f out/shots/$n.png ]; then sleep 1; xcrun simctl io "$ID" screenshot out/shots/$n.png; fi; done
+            grep -q "STEP end" out/shots/log.txt && break; sleep 1
+          done
+          grep STEP out/shots/log.txt; grep -q "STEP end" out/shots/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: out/shots, if-no-files-found: ignore }
