@@ -129,7 +129,9 @@ struct Settings: View {
     @AppStorage("branch") var branch = "stable"
     @AppStorage("auto") var auto = true
     @AppStorage("safe") var safe = false
-    @State var state = "", busy = false, version = Bundle_.version(Bundle_.read("browser.js"))
+    @State var state = ""
+    @State var busy = false
+    @State var version = Bundle_.version(Bundle_.read("browser.js"))
     func reload() { Page.now?.start() }
     var body: some View {
         NavigationView {
